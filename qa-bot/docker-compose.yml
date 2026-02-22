@@ -1,0 +1,64 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: qa-bot-backend
+    environment:
+      # 你的 Prometheus URL（如果你有自己的 Prom，就改成你自己的）
+      PROM_URL: http://prometheus:9090
+
+      # # 你的 LLM gateway（你前面 server.js 用 LLM_BASE_URL + /v1/chat/completions）
+      # LLM_BASE_URL: http://llm-gateway:8081
+      # LLM_API_KEY: ""
+      # LLM_MODEL: "my-model"
+
+      # 直接打 ollama 的 OpenAI 相容端點
+      LLM_BASE_URL: http://ollama:11434
+      LLM_API_KEY: "ollama"     # dummy key 也可以
+      LLM_MODEL: "qwen2.5:1.5b"     # 你要用的模型名稱（要先 pull）
+
+      PORT: "8080"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - prometheus
+      - ollama
+
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: qa-bot-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    # CPU 跑即可；若你要 GPU，我下面有補充
+
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: qa-bot-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+  # ---- 可選：給你一個 Prom 占位（你若已有 Prom，可拿掉整段並改 backend PROM_URL） ----
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: qa-bot-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  # ---- 可選：你自己的 LLM gateway（若已在別處，就移除，或改成正確位址） ----
+  # llm-gateway:
+  #   image: your-llm-gateway:latest
+  #   container_name: qa-bot-llm
+  #   ports:
+  #     - "8081:8081"
+
+volumes:
+  ollama:

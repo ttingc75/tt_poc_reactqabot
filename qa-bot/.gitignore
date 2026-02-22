@@ -1,0 +1,22 @@
+# node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# build output
+dist/
+build/
+
+# env
+.env
+backend/.env
+frontend/.env
+
+# docker
+ollama/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
